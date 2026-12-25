@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Selamat Natal</title>
-  <meta name="description" content="Kartu ucapan Natal animasi partikel bercahaya dengan adegan komposisi">
+  <meta name="description" content="Kartu ucapan Natal animasi kembang api, pohon Natal bercahaya, dan ucapan yang diketik perlahan">
   
   <style>
     html, body {
@@ -35,22 +35,34 @@
       pointer-events: none;
     }
     
-    #t {
+    #ty {
       position: fixed;
       left: 0;
       right: 0;
-      top: 13%;
-      transform: translateY(-50%);
+      top: calc(13% + 52px);
       box-sizing: border-box;
-      padding: 0 6%;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 0 8%;
       text-align: center;
-      font: italic 700 clamp(18px, 5.4vw, 30px) / 1.4 Georgia, serif;
-      color: #ffe9a8;
-      text-shadow: 0 0 12px rgba(255, 201, 77, .7);
-      opacity: 0;
-      transition: opacity .6s;
+      font: italic 400 clamp(14px, 4.2vw, 20px) / 1.6 Georgia, serif;
+      color: #fff3c8;
+      text-shadow: 0 0 8px rgba(255, 201, 77, .55);
       pointer-events: none;
       z-index: 2;
+    }
+    
+    @keyframes bl {
+      50% { opacity: 0; }
+    }
+    
+    #ty i {
+      display: inline-block;
+      width: 0;
+      height: 1em;
+      border-left: 2px solid #ffe9a8;
+      vertical-align: text-bottom;
+      animation: bl 1s steps(1) infinite;
     }
     
     #s {
@@ -90,30 +102,34 @@
 </head>
 
 <body>
-  <!-- ✅ AUDIO CUSTOM -->
+  <!-- AUDIO CUSTOM (tanpa loop) -->
   <audio id="bgMusic" src="lagu-natal.mp3" preload="auto"></audio>
 
   <canvas id="c"></canvas>
   <div id="h">Ketuk layar untuk memutar ulang</div>
-  <div id="t"></div>
+  <div id="ty"></div>
   <button id="m" aria-label="Suara">🔊</button>
   
   <div id="s">
     <div>
       🎄<br>
-      Ada Ucapan Natal Untukmu<br>
-      <small>Ketuk untuk Membuka!</small>
+      Ada ucapan Natal untukmu<br>
+      <small>Ketuk untuk membuka (nyalakan suara)</small>
     </div>
   </div>
 
   <script>
+    // ==========================================
+    // INISIALISASI VARIABEL
+    // ==========================================
     const cv = document.getElementById('c');
     const ctx = cv.getContext('2d');
     const hint = document.getElementById('h');
+    const mb = document.getElementById('m');
     
-    const N = 2400, M = 1400;
-    let W, H, S, ox, oy, TW, ts, ty0, stage = -1, timers = [];
+    const N = 2400, M = 1600;
     const R = Math.random;
+    let W, H, S, ox, oy, TW, ts, ty0, stage = -1, timers = [], rockets = [];
 
     // ==========================================
     // FUNGSI HELPER MENGGAMBAR
@@ -140,17 +156,7 @@
       return a;
     }
 
-    function pick(a, n) {
-      return Array.from({ length: n }, (_, i) => a[i % a.length]);
-    }
-
-    function mk(draw, n) {
-      const c = document.createElement('canvas');
-      c.width = c.height = 300;
-      const x = c.getContext('2d', { willReadFrequently: true });
-      draw(x);
-      return pick(sample(x, 300, 300, 3), n);
-    }
+    const pick = (a, n) => Array.from({ length: n }, (_, i) => a[i % a.length]);
 
     const tri = (x, cx, t, b, hw, col) => {
       x.fillStyle = col;
@@ -172,448 +178,33 @@
     };
 
     // ==========================================
-    // DEFINISI BENTUK (SHAPES) - 14 BUAH
+    // POHON NATAL + KADO
     // ==========================================
-    const shapes = [
-      // 0: kepala rusa
-      mk(x => {
-        x.strokeStyle = '#e0a458'; x.lineWidth = 9; x.lineCap = 'round';
-        for (const m of [1, -1]) {
-          const X = v => m > 0 ? v : 300 - v;
-          x.beginPath();
-          x.moveTo(X(118), 100); x.lineTo(X(95), 55); x.lineTo(X(82), 18);
-          x.moveTo(X(95), 55); x.lineTo(X(62), 45);
-          x.moveTo(X(104), 72); x.lineTo(X(128), 48);
-          x.stroke();
-        }
-        ell(x, 88, 118, 26, 12, '#a96b3c', -.5);
-        ell(x, 212, 118, 26, 12, '#a96b3c', .5);
-        ell(x, 150, 170, 58, 70, '#c98a50');
-        ell(x, 150, 215, 34, 28, '#f0d3aa');
-        ell(x, 126, 150, 9, 10, '#fff');
-        ell(x, 174, 150, 9, 10, '#fff');
-        ell(x, 150, 208, 15, 13, '#ff2a2a');
-      }, N),
-
-      // 1: kue jahe
-      mk(x => {
-        x.lineCap = 'round'; x.strokeStyle = '#c8803f'; x.lineWidth = 34;
-        x.beginPath();
-        x.moveTo(115, 125); x.lineTo(58, 102);
-        x.moveTo(185, 125); x.lineTo(242, 102);
-        x.stroke();
-        x.lineWidth = 36;
-        x.beginPath();
-        x.moveTo(130, 190); x.lineTo(102, 262);
-        x.moveTo(170, 190); x.lineTo(198, 262);
-        x.stroke();
-        ell(x, 150, 150, 48, 62, '#c8803f');
-        ell(x, 150, 70, 38, 38, '#c8803f');
-        for (const [a, b] of [[58, 102], [242, 102], [102, 262], [198, 262]]) ell(x, a, b, 11, 11, '#fff');
-        ell(x, 136, 62, 5, 5, '#fff');
-        ell(x, 164, 62, 5, 5, '#fff');
-        x.strokeStyle = '#fff'; x.lineWidth = 4;
-        x.beginPath(); x.arc(150, 76, 15, .2 * Math.PI, .8 * Math.PI); x.stroke();
-        for (const b of [125, 150, 175]) ell(x, 150, b, 6, 6, '#ff4d6d');
-      }, N),
-
-      // 2: manusia salju
-      mk(x => {
-        x.strokeStyle = '#b5651d'; x.lineWidth = 6; x.lineCap = 'round';
-        x.beginPath();
-        x.moveTo(108, 150); x.lineTo(50, 118); x.moveTo(75, 133); x.lineTo(62, 108);
-        x.moveTo(192, 150); x.lineTo(250, 118); x.moveTo(225, 133); x.lineTo(238, 108);
-        x.stroke();
-        ell(x, 150, 235, 62, 56, '#e8f1ff');
-        ell(x, 150, 152, 46, 44, '#e8f1ff');
-        ell(x, 150, 88, 34, 32, '#e8f1ff');
-        x.globalCompositeOperation = 'destination-out';
-        ell(x, 138, 82, 4, 4, '#000');
-        ell(x, 162, 82, 4, 4, '#000');
-        x.globalCompositeOperation = 'source-over';
-        x.fillStyle = '#e63946';
-        x.fillRect(122, 32, 56, 28);
-        x.fillRect(110, 58, 80, 8);
-        x.fillStyle = '#ff9f1c';
-        x.beginPath(); x.moveTo(150, 90); x.lineTo(188, 96); x.lineTo(150, 100); x.fill();
-        x.fillStyle = '#2ec4b6';
-        x.fillRect(112, 114, 76, 14);
-        x.fillRect(166, 124, 14, 34);
-        for (const b of [145, 165, 185]) ell(x, 150, b, 5, 5, '#ff4d6d');
-      }, N),
-
-      // 3: wajah Santa
-      mk(x => {
-        x.fillStyle = '#fff';
-        x.beginPath();
-        x.moveTo(96, 150);
-        x.quadraticCurveTo(80, 270, 150, 285);
-        x.quadraticCurveTo(220, 270, 204, 150);
-        x.quadraticCurveTo(150, 205, 96, 150);
-        x.fill();
-        ell(x, 150, 150, 50, 42, '#ffcfa3');
-        ell(x, 128, 188, 24, 13, '#fff');
-        ell(x, 172, 188, 24, 13, '#fff');
-        ell(x, 150, 168, 12, 11, '#ff6b6b');
-        x.globalCompositeOperation = 'destination-out';
-        ell(x, 128, 146, 5, 6, '#000');
-        ell(x, 172, 146, 5, 6, '#000');
-        x.globalCompositeOperation = 'source-over';
-        x.fillStyle = '#e63946';
-        x.beginPath();
-        x.moveTo(92, 112);
-        x.quadraticCurveTo(100, 30, 205, 25);
-        x.quadraticCurveTo(220, 70, 208, 112);
-        x.fill();
-        x.fillStyle = '#fff';
-        x.fillRect(86, 102, 128, 22);
-        ell(x, 208, 26, 17, 17, '#fff');
-      }, N),
-
-      // 4: kereta Santa terbang
-      mk(x => {
-        ell(x, 250, 135, 22, 22, '#c49a6c');
-        x.fillStyle = '#d62839';
-        x.beginPath();
-        x.moveTo(165, 150); x.lineTo(280, 150);
-        x.quadraticCurveTo(275, 205, 235, 208); x.lineTo(178, 208);
-        x.quadraticCurveTo(160, 205, 165, 150);
-        x.fill();
-        ell(x, 205, 128, 15, 14, '#ffcfa3');
-        ell(x, 205, 144, 13, 11, '#fff');
-        x.fillStyle = '#e63946';
-        x.beginPath(); x.moveTo(190, 126); x.lineTo(208, 96); x.lineTo(222, 126); x.fill();
-        ell(x, 208, 95, 5, 5, '#fff');
-        x.strokeStyle = '#ffd60a'; x.lineWidth = 5; x.lineCap = 'round';
-        x.beginPath();
-        x.moveTo(150, 228); x.lineTo(262, 228);
-        x.quadraticCurveTo(295, 228, 288, 192);
-        x.moveTo(185, 208); x.lineTo(185, 228);
-        x.moveTo(240, 208); x.lineTo(240, 228);
-        x.moveTo(110, 135); x.lineTo(168, 165);
-        x.stroke();
-        x.save(); x.translate(8, 88); x.scale(1.05, 1.05);
-        x.strokeStyle = '#c98a50'; x.lineWidth = 14;
-        x.beginPath(); x.moveTo(35, 38); x.lineTo(20, 24); x.stroke();
-        x.lineWidth = 6;
-        x.beginPath();
-        x.moveTo(45, 58); x.lineTo(22, 72);
-        x.moveTo(55, 60); x.lineTo(38, 80);
-        x.moveTo(85, 58); x.lineTo(108, 70);
-        x.moveTo(77, 60); x.lineTo(92, 80);
-        x.stroke();
-        ell(x, 65, 45, 32, 17, '#c98a50');
-        ell(x, 15, 22, 14, 10, '#c98a50', .3);
-        ell(x, 98, 38, 7, 5, '#f0d3aa');
-        ell(x, 2, 26, 4.5, 4.5, '#ff2a2a');
-        x.strokeStyle = '#e0a458'; x.lineWidth = 3;
-        x.beginPath();
-        x.moveTo(12, 14); x.lineTo(5, -8); x.lineTo(-3, -10);
-        x.moveTo(8, 8); x.lineTo(-2, 2);
-        x.stroke();
-        x.restore();
-        for (const [a, b] of [[60, 50], [120, 30], [230, 50], [270, 90], [40, 230], [250, 262]]) {
-          ell(x, a, b, 3, 3, '#fff');
-        }
-      }, N),
-
-      // 5: keluarga makan bersama
-      mk(x => {
-        const P = [
-          [45, 105, 17, '#4895ef', '#8b5a2b', '#ffcfa3'],
-          [100, 105, 17, '#f72585', '#d4a017', '#e0ac69'],
-          [150, 130, 13, '#ffd60a', '#8b5a2b', '#ffcfa3'],
-          [200, 105, 17, '#2ec4b6', '#e0e0e0', '#ffcfa3'],
-          [255, 105, 17, '#9b5de5', '#8b5a2b', '#e0ac69']
-        ];
-        for (const [a, b, r, c, h, s] of P) {
-          ell(x, a, b + (r > 15 ? 55 : 40), r > 15 ? 28 : 20, r > 15 ? 36 : 28, c);
-          ell(x, a, b - 5, r + 1, r, h);
-          ell(x, a, b, r, r, s);
-        }
-        x.globalCompositeOperation = 'destination-out';
-        x.lineWidth = 2.5; x.lineCap = 'round'; x.strokeStyle = '#000';
-        for (const [a, b, r] of P) {
-          ell(x, a - r * .4, b - 2, 2, 2, '#000');
-          ell(x, a + r * .4, b - 2, 2, 2, '#000');
-          x.beginPath(); x.arc(a, b + r * .15, r * .5, .2 * Math.PI, .8 * Math.PI); x.stroke();
-        }
-        x.globalCompositeOperation = 'source-over';
-        x.fillStyle = '#e0a458'; x.fillRect(22, 168, 256, 12);
-        x.fillStyle = '#c1121f'; x.fillRect(32, 180, 236, 74);
-        for (const a of [45, 100, 200, 255]) ell(x, a, 174, 16, 4, '#fff');
-        ell(x, 150, 158, 27, 15, '#d9822b');
-        ell(x, 118, 160, 8, 5, '#b5651d');
-        ell(x, 182, 160, 8, 5, '#b5651d');
-        x.fillStyle = '#fff';
-        x.fillRect(93, 140, 5, 24);
-        x.fillRect(203, 140, 5, 24);
-        ell(x, 95.5, 135, 4, 6, '#ffd60a');
-        ell(x, 205.5, 135, 4, 6, '#ffd60a');
-      }, N),
-
-      // 6: pohon Natal + kado
-      mk(x => {
-        x.fillStyle = '#8b5a2b'; x.fillRect(138, 235, 24, 25);
-        tri(x, 150, 120, 235, 90, '#138f42');
-        tri(x, 150, 80, 175, 70, '#19a84e');
-        tri(x, 150, 45, 115, 50, '#22c55e');
-        x.fillStyle = '#ffe14d';
-        x.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 17;
-          x.lineTo(150 + r * Math.cos(a), 32 + r * Math.sin(a));
-        }
-        x.fill();
-        for (const [a, b, c] of [[150, 95, '#ff4d6d'], [130, 150, '#ffd60a'], [172, 140, '#4cc9f0'], [110, 210, '#ff4d6d'], [150, 190, '#ffd60a'], [195, 215, '#4cc9f0'], [125, 115, '#4cc9f0']]) {
-          ell(x, a, b, 6, 6, c);
-        }
-        gift(x, 30, 250, 50, 40, '#e63946', '#ffd60a');
-        gift(x, 90, 262, 36, 28, '#4895ef', '#fff');
-        gift(x, 172, 258, 40, 32, '#ffd60a', '#e63946');
-        gift(x, 218, 246, 48, 44, '#9b5de5', '#fff');
-      }, N),
-
-      // 7: bintang
-      mk(x => {
-        x.fillStyle = '#ffe14d';
-        x.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 52 : 125;
-          x.lineTo(150 + r * Math.cos(a), 155 + r * Math.sin(a));
-        }
-        x.fill();
-        ell(x, 150, 155, 22, 22, '#fff3b0');
-        for (const [a, b] of [[40, 50], [260, 60], [50, 250], [255, 245], [150, 15], [20, 150], [285, 150]]) {
-          ell(x, a, b, 4, 4, '#fff');
-        }
-      }, N),
-
-      // 8: lonceng
-      mk(x => {
-        x.fillStyle = '#ffc233';
-        x.beginPath();
-        x.moveTo(100, 215);
-        x.quadraticCurveTo(105, 170, 110, 130);
-        x.quadraticCurveTo(115, 60, 150, 55);
-        x.quadraticCurveTo(185, 60, 190, 130);
-        x.quadraticCurveTo(195, 170, 200, 215);
-        x.fill();
-        ell(x, 150, 215, 58, 13, '#ffb703');
-        ell(x, 150, 238, 15, 15, '#ff9f1c');
-        x.strokeStyle = '#fff3b0'; x.lineWidth = 6; x.lineCap = 'round';
-        x.beginPath(); x.moveTo(128, 85); x.quadraticCurveTo(115, 125, 118, 172); x.stroke();
-        ell(x, 150, 50, 9, 9, '#ffd60a');
-        ell(x, 132, 40, 16, 9, '#e63946', -.4);
-        ell(x, 168, 40, 16, 9, '#e63946', .4);
-        ell(x, 150, 42, 6, 6, '#ff4d6d');
-        x.strokeStyle = '#fff'; x.lineWidth = 4;
-        for (const rr of [100, 122]) {
-          x.beginPath(); x.arc(150, 150, rr, -.4, .4); x.stroke();
-          x.beginPath(); x.arc(150, 150, rr, Math.PI - .4, Math.PI + .4); x.stroke();
-        }
-      }, N),
-
-      // 9: karangan bunga (wreath)
-      mk(x => {
-        const G = ['#138f42', '#1fa34a', '#2fcf63'];
-        for (let i = 0; i < 48; i++) {
-          const a = i / 48 * 6.283;
-          ell(x, 150 + 92 * Math.cos(a), 150 + 92 * Math.sin(a), 24, 10, G[i % 3], a + 1.571);
-        }
-        for (let i = 0; i < 36; i++) {
-          const a = i / 36 * 6.283 + .08;
-          ell(x, 150 + 80 * Math.cos(a), 150 + 80 * Math.sin(a), 20, 8, G[(i + 1) % 3], a + 1.571);
-        }
-        for (let i = 0; i < 14; i++) {
-          const a = i / 14 * 6.283 + .2;
-          ell(x, 150 + 88 * Math.cos(a), 150 + 88 * Math.sin(a), 5, 5, i % 3 ? '#ff2a2a' : '#ffd60a');
-        }
-        ell(x, 126, 238, 24, 12, '#e63946', -.5);
-        ell(x, 174, 238, 24, 12, '#e63946', .5);
-        ell(x, 140, 266, 7, 18, '#e63946', .3);
-        ell(x, 160, 266, 7, 18, '#e63946', -.3);
-        ell(x, 150, 240, 9, 9, '#ff4d6d');
-      }, N),
-
-      // 10: lentera dan lilin
-      mk(x => {
-        x.save(); x.translate(-63, 0); x.scale(1.4, 1.4);
-        x.strokeStyle = '#ffd60a'; x.lineWidth = 3; x.lineCap = 'round';
-        x.beginPath(); x.arc(95, 45, 18, Math.PI, 0); x.stroke();
-        x.fillStyle = '#ffb703';
-        x.beginPath(); x.moveTo(65, 70); x.lineTo(125, 70); x.lineTo(112, 50); x.lineTo(78, 50); x.fill();
-        x.strokeStyle = '#ffb703'; x.lineWidth = 4;
-        x.strokeRect(70, 72, 50, 90);
-        x.lineWidth = 2.5;
-        x.beginPath(); x.moveTo(83, 72); x.lineTo(83, 162); x.moveTo(107, 72); x.lineTo(107, 162); x.stroke();
-        x.fillStyle = '#ffb703'; x.fillRect(66, 162, 58, 10);
-        ell(x, 95, 128, 9, 17, '#ff9f1c');
-        ell(x, 95, 134, 5, 9, '#fff3b0');
-        x.restore();
-        x.fillStyle = '#fff';
-        x.fillRect(165, 160, 24, 90);
-        x.fillRect(235, 180, 24, 70);
-        x.fillStyle = '#e63946'; x.fillRect(200, 130, 24, 120);
-        for (const [a, b] of [[177, 147], [212, 117], [247, 167]]) {
-          ell(x, a, b, 7, 12, '#ff9f1c');
-          ell(x, a, b + 4, 3.5, 6, '#fff3b0');
-        }
-        ell(x, 215, 258, 68, 9, '#ffb703');
-        ell(x, 180, 250, 16, 6, '#22c55e', .4);
-        ell(x, 250, 250, 16, 6, '#22c55e', -.4);
-        ell(x, 208, 250, 4, 4, '#ff2a2a');
-        ell(x, 222, 250, 4, 4, '#ff2a2a');
-      }, N),
-
-      // 11: malaikat dan gembala
-      mk(x => {
-        ell(x, 108, 82, 16, 44, '#e8f1ff', .6);
-        ell(x, 192, 82, 16, 44, '#e8f1ff', -.6);
-        ell(x, 96, 100, 12, 30, '#cfe0ff', .9);
-        ell(x, 204, 100, 12, 30, '#cfe0ff', -.9);
-        x.fillStyle = '#fff';
-        x.beginPath();
-        x.moveTo(136, 62); x.lineTo(164, 62);
-        x.lineTo(192, 138); x.lineTo(108, 138);
-        x.fill();
-        x.strokeStyle = '#fff'; x.lineWidth = 7; x.lineCap = 'round';
-        x.beginPath();
-        x.moveTo(140, 72); x.lineTo(115, 58);
-        x.moveTo(160, 72); x.lineTo(185, 58);
-        x.stroke();
-        ell(x, 150, 44, 14, 13, '#d4a017');
-        ell(x, 150, 50, 12, 12, '#ffcfa3');
-        x.strokeStyle = '#ffe14d'; x.lineWidth = 4;
-        x.beginPath(); x.ellipse(150, 26, 20, 6, 0, 0, 7); x.stroke();
-        x.strokeStyle = '#b5651d'; x.lineWidth = 4;
-        x.beginPath();
-        x.moveTo(120, 185); x.lineTo(120, 270);
-        x.moveTo(120, 185); x.arc(126, 185, 6, Math.PI, 0);
-        x.stroke();
-        x.fillStyle = '#c49a6c';
-        x.beginPath();
-        x.moveTo(80, 208); x.lineTo(100, 208);
-        x.lineTo(110, 268); x.lineTo(70, 268);
-        x.fill();
-        x.strokeStyle = '#c49a6c'; x.lineWidth = 6;
-        x.beginPath(); x.moveTo(100, 215); x.lineTo(118, 208); x.stroke();
-        ell(x, 90, 198, 10, 10, '#ffcfa3');
-        ell(x, 90, 192, 13, 8, '#e63946');
-        x.fillStyle = '#7ea8ff';
-        x.beginPath();
-        x.moveTo(180, 218); x.lineTo(200, 218);
-        x.lineTo(212, 268); x.lineTo(168, 268);
-        x.fill();
-        x.strokeStyle = '#7ea8ff';
-        x.beginPath();
-        x.moveTo(182, 232); x.lineTo(168, 212);
-        x.moveTo(198, 232); x.lineTo(212, 212);
-        x.stroke();
-        ell(x, 190, 207, 10, 10, '#ffcfa3');
-        ell(x, 190, 201, 13, 8, '#ffd60a');
-        ell(x, 150, 260, 16, 10, '#fff');
-        ell(x, 134, 258, 6, 5, '#d9d9d9');
-        ell(x, 262, 262, 16, 10, '#fff');
-        ell(x, 278, 260, 6, 5, '#d9d9d9');
-        for (const [a, b] of [[30, 40], [270, 30], [40, 150], [265, 150]]) {
-          ell(x, a, b, 3, 3, '#fff');
-        }
-      }, N),
-
-      // 12: para majus
-      mk(x => {
-        x.fillStyle = '#ffe14d';
-        x.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 18 : 48;
-          x.lineTo(150 + r * Math.cos(a), 58 + r * Math.sin(a));
-        }
-        x.fill();
-        x.strokeStyle = '#fff3b0'; x.lineWidth = 2;
-        x.beginPath();
-        x.moveTo(150, 106); x.lineTo(150, 126);
-        x.moveTo(120, 95); x.lineTo(80, 125);
-        x.moveTo(180, 95); x.lineTo(220, 125);
-        x.stroke();
-        for (const [a, rb, g1, g2] of [[70, '#9b5de5', '#ffd60a', '#e63946'], [150, '#e63946', '#fff', '#ffd60a'], [230, '#4895ef', '#c49a6c', '#ffd60a']]) {
-          x.fillStyle = rb;
-          x.beginPath();
-          x.moveTo(a - 14, 166); x.lineTo(a + 14, 166);
-          x.lineTo(a + 28, 272); x.lineTo(a - 28, 272);
-          x.fill();
-          x.strokeStyle = rb; x.lineWidth = 7; x.lineCap = 'round';
-          x.beginPath();
-          x.moveTo(a + 8, 180); x.lineTo(a + 22, 200);
-          x.moveTo(a - 8, 180); x.lineTo(a - 20, 160);
-          x.stroke();
-          ell(x, a, 152, 12, 12, '#ffcfa3');
-          ell(x, a, 164, 10, 7, '#e0e0e0');
-          x.fillStyle = '#ffd60a';
-          x.beginPath();
-          x.moveTo(a - 12, 144); x.lineTo(a - 12, 128);
-          x.lineTo(a - 6, 136); x.lineTo(a, 126);
-          x.lineTo(a + 6, 136); x.lineTo(a + 12, 128);
-          x.lineTo(a + 12, 144);
-          x.fill();
-          gift(x, a + 14, 204, 20, 16, g1, g2);
-        }
-        x.strokeStyle = '#c49a6c'; x.lineWidth = 4;
-        x.beginPath(); x.moveTo(10, 274); x.lineTo(290, 274); x.stroke();
-      }, N),
-
-      // 13: kandang Natal (Maria, Yusuf, bayi Yesus)
-      mk(x => {
-        x.strokeStyle = '#d9a066'; x.lineCap = 'round'; x.lineWidth = 12;
-        x.beginPath();
-        x.moveTo(25, 115); x.lineTo(150, 40); x.lineTo(275, 115);
-        x.stroke();
-        x.lineWidth = 10;
-        x.beginPath();
-        x.moveTo(48, 108); x.lineTo(48, 272);
-        x.moveTo(252, 108); x.lineTo(252, 272);
-        x.stroke();
-        x.fillStyle = '#ffe14d';
-        x.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 15;
-          x.lineTo(150 + r * Math.cos(a), 20 + r * Math.sin(a));
-        }
-        x.fill();
-        ell(x, 150, 274, 108, 12, '#ffd166');
-        x.fillStyle = '#4895ef';
-        x.beginPath();
-        x.moveTo(72, 188); x.lineTo(100, 188);
-        x.lineTo(118, 266); x.lineTo(54, 266);
-        x.fill();
-        x.strokeStyle = '#4895ef'; x.lineWidth = 8;
-        x.beginPath(); x.moveTo(100, 205); x.lineTo(126, 232); x.stroke();
-        ell(x, 86, 176, 16, 15, '#4895ef');
-        ell(x, 86, 180, 11, 11, '#ffcfa3');
-        x.fillStyle = '#2ec4b6';
-        x.beginPath();
-        x.moveTo(204, 188); x.lineTo(232, 188);
-        x.lineTo(248, 266); x.lineTo(182, 266);
-        x.fill();
-        x.strokeStyle = '#2ec4b6';
-        x.beginPath(); x.moveTo(204, 205); x.lineTo(176, 232); x.stroke();
-        x.strokeStyle = '#b5651d'; x.lineWidth = 4;
-        x.beginPath(); x.moveTo(238, 150); x.lineTo(238, 268); x.stroke();
-        ell(x, 218, 168, 14, 9, '#e0a458');
-        ell(x, 218, 176, 11, 11, '#ffcfa3');
-        ell(x, 218, 186, 9, 7, '#d4a017');
-        x.fillStyle = '#c49a6c';
-        x.beginPath();
-        x.moveTo(122, 232); x.lineTo(178, 232);
-        x.lineTo(170, 262); x.lineTo(130, 262);
-        x.fill();
-        ell(x, 150, 232, 26, 6, '#ffd166');
-        ell(x, 150, 222, 15, 6, '#fff');
-        ell(x, 150, 214, 8, 8, '#ffcfa3');
-        x.strokeStyle = '#ffe14d'; x.lineWidth = 3;
-        x.beginPath(); x.arc(150, 214, 17, 0, 7); x.stroke();
-      }, N)
-    ];
+    const tree = (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 300;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.fillStyle = '#8b5a2b';
+      x.fillRect(138, 235, 24, 25);
+      tri(x, 150, 120, 235, 90, '#138f42');
+      tri(x, 150, 80, 175, 70, '#19a84e');
+      tri(x, 150, 45, 115, 50, '#22c55e');
+      x.fillStyle = '#ffe14d';
+      x.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 17;
+        x.lineTo(150 + r * Math.cos(a), 32 + r * Math.sin(a));
+      }
+      x.fill();
+      for (const [a, b, c] of [[150, 95, '#ff4d6d'], [130, 150, '#ffd60a'], [172, 140, '#4cc9f0'], [110, 210, '#ff4d6d'], [150, 190, '#ffd60a'], [195, 215, '#4cc9f0'], [125, 115, '#4cc9f0']]) {
+        ell(x, a, b, 6, 6, c);
+      }
+      gift(x, 30, 250, 50, 40, '#e63946', '#ffd60a');
+      gift(x, 90, 262, 36, 28, '#4895ef', '#fff');
+      gift(x, 172, 258, 40, 32, '#ffd60a', '#e63946');
+      gift(x, 218, 246, 48, 44, '#9b5de5', '#fff');
+      return pick(sample(x, 300, 300, 3), N);
+    })();
 
     // ==========================================
     // TEKS "Merry Christmas"
@@ -626,6 +217,7 @@
       const m = x.measureText('Merry Christmas').width;
       x.font = 'italic 700 ' + (100 * 700 / m) + 'px Georgia, serif';
       x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = '#fff3c2';
       const g = x.createLinearGradient(0, 0, 800, 0);
       g.addColorStop(0, '#fff4c2'); g.addColorStop(1, '#ffc94d');
       x.fillStyle = g;
@@ -634,49 +226,13 @@
     })();
 
     // ==========================================
-    // KOMPOSISI ADEGAN (GABUNGAN BEBERAPA SHAPES)
-    // Format: [indexShape, skala, posisiX, posisiY, jumlahPartikel]
-    // ==========================================
-    function comp(parts) {
-      const out = [];
-      for (const [idx, s, cx, cy, c] of parts) {
-        const sh = shapes[idx];
-        for (let k = 0; k < c; k++) {
-          const p = sh[k];
-          out.push({
-            u: cx + (p.u - .5) * s,
-            v: cy + (p.v - .5) * s,
-            r: p.r, g: p.g, b: p.b
-          });
-        }
-      }
-      return out;
-    }
-
-    // 6 Adegan Komposisi:
-    // Scene 0: Bintang + Para Majus
-    // Scene 1: Malaikat & Gembala + Kandang Natal
-    // Scene 2: Kereta Santa Terbang
-    // Scene 3: Manusia Salju + Lentera/Lilin + Kue Jahe
-    // Scene 4: Keluarga + Santa
-    // Scene 5: Pohon Natal + Kado
-    const scenes = [
-      comp([[12, 1, .5, .5, 2000], [7, .5, .5, .18, 400]]),
-      comp([[11, .52, .26, .5, 1200], [13, .52, .74, .5, 1200]]),
-      comp([[4, 1, .5, .5, 2400]]),
-      comp([[2, .55, .2, .5, 800], [10, .5, .56, .5, 900], [1, .38, .88, .5, 700]]),
-      comp([[5, .75, .5, .64, 1600], [3, .42, .5, .22, 800]]),
-      comp([[6, 1, .5, .5, 2400]])
-    ];
-
-    // ==========================================
     // INISIALISASI PARTIKEL & SALJU
     // ==========================================
-    const mkp = (grp) => ({
-      x: R() * innerWidth, y: R() * innerHeight,
+    const mkp = g => ({
+      x: 0, y: 0, vx: 0, vy: 0, fw: false,
       tx: 0, ty: 0, r: 255, g: 255, b: 255,
       tr: 255, tg: 255, tb: 255, a: 0, ta: 0,
-      ph: R() * 6.28, st: 0, sz: .9 + R() * .8, grp
+      ph: R() * 6.28, st: 0, sz: .9 + R() * .8, grp: g
     });
     
     const A = Array.from({ length: N }, () => mkp(0));
@@ -684,6 +240,31 @@
     const snow = Array.from({ length: 110 }, () => ({
       x: R(), y: R(), r: .6 + R() * 2, v: .02 + R() * .05, ph: R() * 6.28
     }));
+
+    // ==========================================
+    // KEMBANG API
+    // ==========================================
+    const BURST = [[.22, .3], [.78, .26], [.5, .16], [.3, .5], [.7, .48], [.5, .34]];
+    const PAL = [
+      [[255, 77, 109], [255, 214, 10]],
+      [[76, 201, 240], [255, 255, 255]],
+      [[255, 214, 10], [255, 159, 28]],
+      [[155, 93, 229], [247, 37, 133]],
+      [[46, 196, 182], [255, 225, 77]],
+      [[255, 77, 109], [76, 201, 240]]
+    ];
+
+    function explode(k) {
+      const cx = BURST[k][0] * W, cy = BURST[k][1] * H, pal = PAL[k], sp = Math.min(W, H) * .32;
+      for (let j = 0; j < 400; j++) {
+        const p = A[k * 400 + j], ang = R() * 6.283, v = (.6 + R() * .4) * sp, c = pal[j % 2];
+        p.x = cx; p.y = cy;
+        p.vx = Math.cos(ang) * v * 3.6;
+        p.vy = Math.sin(ang) * v * 3.6;
+        p.r = c[0]; p.g = c[1]; p.b = c[2];
+        p.fw = true; p.a = 1; p.ta = 1;
+      }
+    }
 
     // ==========================================
     // FUNGSI LAYOUT & ANIMASI
@@ -698,21 +279,22 @@
       TW = Math.min(W * .9, 560); ts = TW / 800; ty0 = H * .13;
     }
 
-    function assign(i, stagger) {
-      const now = performance.now(), si = Math.min(i, 5);
+    function assign(i, st) {
+      const now = performance.now();
       A.forEach((p, k) => {
-        const s = scenes[si][k];
+        const s = tree[k];
+        p.fw = false;
         p.tx = ox + s.u * S; p.ty = oy + s.v * S;
         p.tr = s.r; p.tg = s.g; p.tb = s.b; p.ta = 1;
-        if (stagger) p.st = now + R() * 800;
+        p.st = st ? now + R() * 800 : 0;
       });
       B.forEach((p, k) => {
-        if (i >= 5) {
+        if (i >= 1) {
           const s = text[k];
           p.tx = W / 2 - TW / 2 + s.u * TW;
           p.ty = ty0 + (s.v * 160 - 80) * ts;
           p.tr = s.r; p.tg = s.g; p.tb = s.b; p.ta = 1;
-          if (stagger) p.st = now + R() * 800;
+          p.st = st ? now + R() * 800 : 0;
         } else {
           p.ta = 0;
         }
@@ -721,17 +303,31 @@
 
     function play() {
       timers.forEach(clearTimeout); timers = [];
-      hint.style.opacity = 0; cap(-1);
-      // Tiap adegan terbentuk, jeda 4.3 detik sebelum adegan berikutnya
-      let tt = 600;
-      for (let i = 0; i < 6; i++) {
-        const T = tt;
+      rockets = []; stage = -1;
+      hint.style.opacity = 0; typeIt(false);
+      A.concat(B).forEach(p => { p.fw = false; p.ta = 0; });
+      
+      // Luncurkan 6 kembang api dengan jeda
+      for (let k = 0; k < 6; k++) {
         timers.push(setTimeout(() => {
-          stage = i; assign(i, true); cap(i);
-        }, T));
-        tt += 4300;
+          rockets.push({
+            k, x: BURST[k][0] * W, y0: H, y1: BURST[k][1] * H,
+            t0: performance.now(), dur: 900
+          });
+        }, 300 + k * 450));
       }
-      timers.push(setTimeout(() => hint.style.opacity = 1, tt));
+      
+      // Bentuk pohon Natal setelah kembang api selesai
+      timers.push(setTimeout(() => { stage = 0; assign(0, true); }, 5250));
+      
+      // Bentuk teks "Merry Christmas" dan mulai ketik ucapan
+      timers.push(setTimeout(() => {
+        stage = 1; assign(1, true);
+        timers.push(setTimeout(() => typeIt(true), 2600));
+      }, 9550));
+      
+      // Tampilkan hint replay
+      timers.push(setTimeout(() => hint.style.opacity = 1, 17500));
     }
 
     addEventListener('resize', () => {
@@ -740,32 +336,35 @@
     });
 
     addEventListener('click', () => {
-      if (stage === 5 && hint.style.opacity == 1) play();
+      if (stage === 1 && hint.style.opacity == 1) play();
     });
 
     // ==========================================
-    // TEKS CAPTION PER ADEGAN
+    // EFEK KETIK TEKS UCAPAN
     // ==========================================
-    const caps = [
-      'Cahaya Sang Juru Selamat.',
-      'Damai lahir di dunia.',
-      'Sukacita pun meluncur.',
-      'Hangat di rumah.',
-      'Tawa bersama terkasih.'
-    ];
-    
-    const tEl = document.getElementById('t');
-    let capT;
+    const MSG = 'Semoga terang Natal menenangkan hatimu dan membawa kabar baik di hari-hari ke depan.';
+    const tyEl = document.getElementById('ty');
+    let tyT;
 
-    function cap(i) {
-      clearTimeout(capT);
-      tEl.style.opacity = 0;
-      if (i >= 0 && i < 5) {
-        capT = setTimeout(() => {
-          tEl.textContent = caps[i];
-          tEl.style.opacity = 1;
-        }, 400);
-      }
+    function typeRender(n, c) {
+      tyEl.innerHTML = MSG.slice(0, n) + (c ? '<i></i>' : '') + '<span style="opacity:0">' + MSG.slice(n) + '</span>';
+    }
+
+    function typeIt(on) {
+      clearInterval(tyT);
+      tyEl.innerHTML = '';
+      if (!on) return;
+      let n = 0;
+      typeRender(0, true);
+      tyT = setInterval(() => {
+        n++;
+        if (n >= MSG.length) {
+          clearInterval(tyT);
+          typeRender(n, false);
+        } else {
+          typeRender(n, true);
+        }
+      }, 55);
     }
 
     // ==========================================
@@ -792,11 +391,41 @@
         ctx.fill();
       }
       
-      // Gambar Partikel Bentuk
+      // Gambar Roket Kembang Api
       ctx.globalCompositeOperation = 'lighter';
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i], u = (now - r.t0) / r.dur;
+        if (u >= 1) {
+          explode(r.k);
+          rockets.splice(i, 1);
+          continue;
+        }
+        const y = r.y0 + (r.y1 - r.y0) * (1 - (1 - u) * (1 - u));
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(255, 225, 160, .8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(r.x, y + 34);
+        ctx.lineTo(r.x, y);
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(r.x, y, 2.5, 0, 7);
+        ctx.fill();
+      }
+      
+      // Gambar Partikel (Kembang Api + Pohon + Teks)
       const sc = Math.max(.8, S / 330);
       for (const p of A.concat(B)) {
-        if (now >= p.st) {
+        if (p.fw) {
+          // Fisika kembang api: perlambatan + gravitasi
+          const d = Math.exp(-dt * 1.2);
+          p.vx *= d;
+          p.vy = p.vy * d + 70 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        } else if (now >= p.st) {
+          // Gerakan menuju target (pohon/teks)
           p.x += (p.tx - p.x) * k;
           p.y += (p.ty - p.y) * k;
           p.r += (p.tr - p.r) * k;
@@ -806,27 +435,27 @@
         p.a += (p.ta - p.a) * ka;
         if (p.a < .01) continue;
         
-        const tw = .6 + .4 * Math.sin(t * 2.5 + p.ph);
-        const x = p.x + Math.sin(t * 1.5 + p.ph) * .7;
-        const y = p.y + Math.cos(t * 1.3 + p.ph) * .7;
+        const tw = .6 + .4 * Math.sin(t * (p.fw ? 9 : 2.5) + p.ph);
+        const x = p.x + (p.fw ? 0 : Math.sin(t * 1.5 + p.ph) * .7);
+        const y = p.y + (p.fw ? 0 : Math.cos(t * 1.3 + p.ph) * .7);
+        const z = p.sz * sc * (p.grp ? 1.2 : 1);
         
         ctx.fillStyle = 'rgb(' + (p.r | 0) + ',' + (p.g | 0) + ',' + (p.b | 0) + ')';
         ctx.globalAlpha = p.a * .14;
-        ctx.beginPath(); ctx.arc(x, y, p.sz * sc * 3.2, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, z * 3.2, 0, 7); ctx.fill();
         ctx.globalAlpha = p.a * tw;
-        ctx.beginPath(); ctx.arc(x, y, p.sz * sc, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, z, 0, 7); ctx.fill();
       }
       requestAnimationFrame(frame);
     }
 
     // ==========================================
-    // AUDIO CUSTOM (lagu-natal.mp3)
+    // AUDIO CUSTOM (lagu-natal.mp3, mulai detik ke-50, tanpa loop)
     // ==========================================
     const bgMusic = document.getElementById('bgMusic');
-    const mb = document.getElementById('m');
     let isMuted = false;
-    const START_TIME = 34; // ✅ Detik mulai putar (ubah sesuai kebutuhan)
-    
+    const START_TIME = 50; // Detik mulai putar
+
     // Fungsi tombol mute/unmute
     mb.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -834,8 +463,8 @@
       bgMusic.muted = isMuted;
       mb.textContent = isMuted ? '🔇' : '🔊';
     });
-    
-    // Saat layar pembuka diklik, putar musik dari detik ke-34
+
+    // Saat layar pembuka diklik, putar musik dari detik ke-50 dan mulai animasi
     document.getElementById('s').addEventListener('click', (ev) => {
       ev.stopPropagation();
       
